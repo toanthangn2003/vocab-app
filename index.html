@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kiểm tra từ vựng</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#4f46e5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Từ vựng">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7fb;--card:#fff;--tx:#1c2333;--mu:#6b7488;--pr:#4f46e5;--prt:#fff;--bd:#e2e6ef;--ok:#16a34a;--no:#dc2626;--okb:#dcfce7;--nob:#fee2e2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12151f;--card:#1c2130;--tx:#e8ebf4;--mu:#9099b0;--pr:#818cf8;--prt:#12151f;--bd:#2c3347;--ok:#4ade80;--no:#f87171;--okb:#14391f;--nob:#4a1d1d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12151f;--card:#1c2130;--tx:#e8ebf4;--mu:#9099b0;--pr:#818cf8;--prt:#12151f;--bd:#2c3347;--ok:#4ade80;--no:#f87171;--okb:#14391f;--nob:#4a1d1d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 12px}
+nav{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto}
+nav button{flex:1;white-space:nowrap}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:10px 14px}
+button.on,button.p{background:var(--pr);color:var(--prt);border-color:var(--pr)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
+input,textarea,select{font:inherit;width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+textarea{min-height:110px}
+.row{display:flex;gap:8px;margin-bottom:8px}
+.big{font-size:28px;font-weight:600;text-align:center;padding:28px 8px;word-break:break-word}
+.mu{color:var(--mu);font-size:14px}
+.opt{display:block;width:100%;text-align:left;margin-bottom:8px}
+.opt.ok{background:var(--okb);border-color:var(--ok)}
+.opt.no{background:var(--nob);border-color:var(--no)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.item:last-child{border:0}
+.item button{padding:4px 10px}
+.msg{padding:10px;border-radius:10px;margin:8px 0}
+.msg.ok{background:var(--okb)}.msg.no{background:var(--nob)}
+.tag{font-size:12px;color:var(--no)}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<main>
+<h1>📚 Kiểm tra từ vựng</h1>
+<nav id="nav"></nav>
+<div id="view"></div>
+</main>
+<script>
+const K='vocab-app-v1';
+const SAMPLE=[['apple','quả táo'],['book','quyển sách'],['happy','vui vẻ'],['beautiful','đẹp'],['difficult','khó khăn'],['improve','cải thiện']];
+let words=load(),tab='list',scope='all',S={};
+function load(){try{const d=JSON.parse(localStorage.getItem(K));if(Array.isArray(d))return d}catch(e){}return SAMPLE.map(x=>({w:x[0],m:x[1],x:0}))}
+function save(){try{localStorage.setItem(K,JSON.stringify(words))}catch(e){}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const TABS=[['list','📝 Từ vựng'],['flash','🃏 Thẻ'],['quiz','✅ Trắc nghiệm'],['type','⌨️ Điền từ']];
+function go(t){tab=t;S={};render()}
+function pool(){return scope==='wrong'?words.filter(x=>x.x>0):words}
+function render(){
+ $('nav').innerHTML=TABS.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('');
+ if(tab==='list')return renderList();
+ const bar=`<div class="card row" style="align-items:center"><span class="mu" style="white-space:nowrap">Phạm vi:</span><select onchange="scope=this.value;S={};render()"><option value="all" ${scope==='all'?'selected':''}>Tất cả (${words.length} từ)</option><option value="wrong" ${scope==='wrong'?'selected':''}>Chỉ từ hay sai (${words.filter(x=>x.x>0).length})</option></select></div>`;
+ const p=pool(),min=tab==='quiz'?4:1;
+ if(tab==='quiz'&&words.length<4){$('view').innerHTML=bar+`<div class="card">Cần ít nhất 4 từ trong danh sách để làm trắc nghiệm.</div>`;return}
+ if(!p.length){$('view').innerHTML=bar+`<div class="card">Chưa có từ nào trong phạm vi này.</div>`;return}
+ if(!S.q){S.q=shuf(p);S.i=0;S.ok=0;S.n=0}
+ if(S.i>=S.q.length){$('view').innerHTML=bar+`<div class="card big">Hoàn thành!<br>${S.ok}/${S.n} đúng</div><button class="p" style="width:100%" onclick="S={};render()">Làm lại</button>`;return}
+ const c=S.q[S.i],head=bar+`<div class="mu" style="margin-bottom:6px">Câu ${S.i+1}/${S.q.length} · Đúng ${S.ok}/${S.n}</div>`;
+ if(tab==='flash')$('view').innerHTML=head+`<div class="card big" onclick="S.f=!S.f;render()" style="cursor:pointer">${S.f?esc(c.m):esc(c.w)}<div class="mu">${S.f?'nghĩa':'chạm để xem nghĩa'}</div></div>`+(S.f?`<div class="row"><button style="flex:1" onclick="mark(false)">Chưa thuộc</button><button class="p" style="flex:1" onclick="mark(true)">Đã thuộc</button></div>`:'');
+ if(tab==='quiz'){if(!S.o){const o=shuf(words.filter(x=>x!==c)).slice(0,3).map(x=>x.m);o.push(c.m);S.o=shuf(o)}
+  $('view').innerHTML=head+`<div class="card big">${esc(c.w)}</div>`+S.o.map((o,k)=>{let cl='';if(S.a!=null){if(o===c.m)cl='ok';else if(k===S.a)cl='no'}return `<button class="opt ${cl}" ${S.a!=null?'disabled':''} onclick="pick(${k})">${esc(o)}</button>`}).join('')+(S.a!=null?`<button class="p" style="width:100%" onclick="next()">Tiếp →</button>`:'')}
+ if(tab==='type')$('view').innerHTML=head+`<div class="card big">${esc(c.m)}<div class="mu">Gõ từ tiếng Anh</div></div>`+(S.r==null?`<div class="row"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nhập đáp án..."><button class="p" onclick="check()">Kiểm tra</button></div>`:`<div class="msg ${S.r?'ok':'no'}">${S.r?'Chính xác! 🎉':'Sai rồi. Đáp án: <b>'+esc(c.w)+'</b>'}</div><button class="p" style="width:100%" onclick="next()">Tiếp →</button>`);
+ const a=$('ans');if(a){a.focus();a.onkeydown=e=>{if(e.key==='Enter')check()}}
+}
+function result(c,ok){S.n++;if(ok){S.ok++;if(c.x>0)c.x--}else c.x++;save()}
+function mark(ok){result(S.q[S.i],ok);next()}
+function pick(k){const c=S.q[S.i];S.a=k;result(c,S.o[k]===c.m);render()}
+function check(){const c=S.q[S.i],v=$('ans').value.trim().toLowerCase();if(!v)return;S.r=v===c.w.trim().toLowerCase();result(c,S.r);render()}
+function next(){S.i++;S.f=false;S.o=null;S.a=null;S.r=null;render()}
+function renderList(){
+ $('view').innerHTML=`<div class="card"><b>Thêm từ mới</b><div class="row" style="margin-top:8px"><input id="nw" placeholder="Từ tiếng Anh"><input id="nm" placeholder="Nghĩa tiếng Việt"></div><button class="p" style="width:100%" onclick="addOne()">+ Thêm</button></div>
+ <div class="card"><b>📥 Nhập từ file Excel</b><div class="mu">Chọn file .xlsx, .xls, .csv (hoặc file sao lưu .json). Cột A là từ tiếng Anh, cột B là nghĩa tiếng Việt. Dòng tiêu đề (nếu có) sẽ tự động được bỏ qua, từ đã có trong danh sách sẽ không bị thêm lại.</div><input type="file" accept=".xlsx,.xls,.csv,.json" onchange="importFile(this)" style="margin-top:8px"></div>
+ <div class="card"><b>Nhập nhiều từ cùng lúc</b><div class="mu">Mỗi dòng một từ, dạng: <code>từ - nghĩa</code> (hoặc dùng dấu tab, dấu phẩy). Có thể dán từ Excel/Google Sheets.</div><textarea id="bulk" placeholder="apple - quả táo&#10;book - quyển sách"></textarea><button class="p" style="width:100%;margin-top:8px" onclick="addBulk()">Nhập danh sách</button></div>
+ <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b>Danh sách (${words.length})</b><button onclick="clearAll()">Xóa hết</button></div><div class="row"><button style="flex:1" onclick="exportCsv()">⬇ Xuất Excel/CSV</button><button style="flex:1" onclick="exportJson()">⬇ Sao lưu</button></div>`+
+ (words.map((x,i)=>`<div class="item"><div><b>${esc(x.w)}</b> — ${esc(x.m)} ${x.x>0?`<span class="tag">sai ${x.x}</span>`:''}</div><button onclick="del(${i})">✕</button></div>`).join('')||'<div class="mu">Chưa có từ nào.</div>')+`</div>`;
+}
+function addOne(){const w=$('nw').value.trim(),m=$('nm').value.trim();if(!w||!m)return;words.unshift({w,m,x:0});save();renderList()}
+function addBulk(){let n=0;$('bulk').value.split('\n').forEach(l=>{const p=l.split(/\t| - | – | — |,|;|=/);if(p.length>=2){const w=p[0].trim(),m=p.slice(1).join(', ').trim();if(w&&m){words.push({w,m,x:0});n++}}});save();renderList();if(!n)alert('Không đọc được dòng nào. Hãy dùng dạng: từ - nghĩa')}
+function importFile(el){const f=el.files[0];if(!f)return;const name=f.name.toLowerCase();
+ const done=(n,dup)=>{save();renderList();alert(n?`Đã nhập ${n} từ.`+(dup?` Bỏ qua ${dup} từ đã có.`:''):'Không tìm thấy từ mới. Hãy kiểm tra cột A là từ tiếng Anh, cột B là nghĩa.')};
+ const addRows=rows=>{const have=new Set(words.map(x=>x.w.toLowerCase()));let n=0,dup=0;
+  rows.forEach((row,i)=>{const w=String(row[0]??'').trim(),m=String(row[1]??'').trim();if(!w||!m)return;
+   if(i===0&&/^(word|từ|tu|từ vựng|english|tiếng anh|vocab)/i.test(w))return;
+   if(have.has(w.toLowerCase())){dup++;return}
+   have.add(w.toLowerCase());words.push({w,m,x:0});n++});done(n,dup)};
+ const r=new FileReader();
+ r.onerror=()=>alert('Không đọc được file này.');
+ if(name.endsWith('.json')){r.onload=e=>{try{const d=JSON.parse(e.target.result);if(!Array.isArray(d))throw 0;
+   addRows(d.filter(x=>x&&x.w&&x.m).map(x=>[x.w,x.m]))}catch(err){alert('File sao lưu không hợp lệ.')}};r.readAsText(f);return}
+ if(typeof XLSX==='undefined'){alert('Chưa tải được thư viện đọc Excel. Hãy kết nối mạng rồi thử lại.');return}
+ const isCsv=name.endsWith('.csv');
+ r.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:isCsv?'string':'array'});
+  addRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}))}catch(err){alert('Không đọc được file này. Hãy thử lưu lại dưới dạng .xlsx hoặc .csv.')}};
+ isCsv?r.readAsText(f):r.readAsArrayBuffer(f)}
+function dl(name,type,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function exportCsv(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';dl('tu-vung.csv','text/csv;charset=utf-8','\ufeff'+words.map(x=>q(x.w)+','+q(x.m)).join('\r\n'))}
+function exportJson(){dl('tu-vung-sao-luu.json','application/json',JSON.stringify(words,null,1))}
+function del(i){words.splice(i,1);save();renderList()}
+function clearAll(){if(confirm('Xóa toàn bộ danh sách từ?')){words=[];save();renderList()}}
+render();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+</script>
+</body>
+</html>

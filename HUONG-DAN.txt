@@ -1,0 +1,10 @@
+DUA LEN GITHUB PAGES
+1. Giai nen file zip, ban se co cac file: index.html, sw.js, manifest.webmanifest, icon-*.png
+2. Tao repository Public tren github.com (vi du ten: vocab-app)
+3. Bam "uploading an existing file", keo tha TAT CA cac file (khong keo ca thu muc cha), bam Commit changes
+4. Settings -> Pages -> Deploy from a branch -> main, / (root) -> Save
+5. Cho 1-2 phut, mo dia chi https://TEN-BAN.github.io/vocab-app/
+
+CAP NHAT KHI CO BAN MOI
+Tai lai file index.html len repository (Add file -> Upload files, de len file cu).
+Mo app 2 lan (lan 1 tai ban moi, lan 2 hien ban moi).
